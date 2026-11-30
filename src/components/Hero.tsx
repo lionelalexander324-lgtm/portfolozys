@@ -5,9 +5,10 @@ import { PORTFOLIO_NAVIGATION_EVENT, requestPageTransition } from './PageTransit
 import { shouldSkipIntro } from './IntroLoader'
 
 export function Hero() {
+  const skipIntro = shouldSkipIntro()
   const videoRef = useRef<HTMLVideoElement>(null)
   const playbackRequest = useRef<Promise<void> | null>(null)
-  const skipIntro = shouldSkipIntro()
+  const playbackEnabled = useRef(skipIntro)
   const introDelay = skipIntro ? 0 : .72
 
   const requestPlayback = useCallback(() => {
@@ -30,55 +31,61 @@ export function Hero() {
     video.defaultMuted = true
     video.muted = true
     video.playsInline = true
-    video.preload = 'auto'
+    video.preload = 'metadata'
     if (video.networkState === HTMLMediaElement.NETWORK_EMPTY) video.load()
 
     const isNearViewport = () => {
       const rect = video.getBoundingClientRect()
       return rect.bottom >= -120 && rect.top <= window.innerHeight + 120
     }
-    const resumeWhenVisible = () => {
-      if (document.visibilityState === 'visible' && isNearViewport()) requestPlayback()
+    const resumeIfEnabled = () => {
+      if (playbackEnabled.current && document.visibilityState === 'visible' && isNearViewport()) requestPlayback()
+    }
+    const enablePlayback = () => {
+      playbackEnabled.current = true
+      resumeIfEnabled()
     }
     const onNavigation = (event: Event) => {
       const href = (event as CustomEvent<{ href?: string }>).detail?.href
-      if (href === '#top') requestPlayback()
+      if (href === '#top') enablePlayback()
     }
     const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) requestPlayback()
+      if (entries.some(entry => entry.isIntersecting)) resumeIfEnabled()
     }, { rootMargin: '160px 0px', threshold: .01 })
+    const initialTimer = skipIntro ? window.setTimeout(enablePlayback, 180) : 0
 
     observer.observe(video)
-    video.addEventListener('loadeddata', requestPlayback)
-    video.addEventListener('canplay', requestPlayback)
-    document.addEventListener('visibilitychange', resumeWhenVisible)
-    document.addEventListener('pointerdown', resumeWhenVisible, true)
-    document.addEventListener('touchstart', resumeWhenVisible, { capture: true, passive: true })
-    document.addEventListener('keydown', resumeWhenVisible, true)
-    window.addEventListener('pageshow', resumeWhenVisible)
-    window.addEventListener('focus', resumeWhenVisible)
-    window.addEventListener('portfolio:intro-complete', requestPlayback)
+    video.addEventListener('loadeddata', resumeIfEnabled)
+    video.addEventListener('canplay', resumeIfEnabled)
+    document.addEventListener('visibilitychange', enablePlayback)
+    document.addEventListener('pointerdown', enablePlayback, true)
+    document.addEventListener('touchstart', enablePlayback, { capture: true, passive: true })
+    document.addEventListener('keydown', enablePlayback, true)
+    window.addEventListener('pageshow', resumeIfEnabled)
+    window.addEventListener('focus', resumeIfEnabled)
+    window.addEventListener('portfolio:intro-complete', enablePlayback)
     window.addEventListener(PORTFOLIO_NAVIGATION_EVENT, onNavigation)
-    requestPlayback()
 
     return () => {
+      window.clearTimeout(initialTimer)
       observer.disconnect()
-      video.removeEventListener('loadeddata', requestPlayback)
-      video.removeEventListener('canplay', requestPlayback)
-      document.removeEventListener('visibilitychange', resumeWhenVisible)
-      document.removeEventListener('pointerdown', resumeWhenVisible, true)
-      document.removeEventListener('touchstart', resumeWhenVisible, true)
-      document.removeEventListener('keydown', resumeWhenVisible, true)
-      window.removeEventListener('pageshow', resumeWhenVisible)
-      window.removeEventListener('focus', resumeWhenVisible)
-      window.removeEventListener('portfolio:intro-complete', requestPlayback)
+      video.removeEventListener('loadeddata', resumeIfEnabled)
+      video.removeEventListener('canplay', resumeIfEnabled)
+      document.removeEventListener('visibilitychange', enablePlayback)
+      document.removeEventListener('pointerdown', enablePlayback, true)
+      document.removeEventListener('touchstart', enablePlayback, true)
+      document.removeEventListener('keydown', enablePlayback, true)
+      window.removeEventListener('pageshow', resumeIfEnabled)
+      window.removeEventListener('focus', resumeIfEnabled)
+      window.removeEventListener('portfolio:intro-complete', enablePlayback)
       window.removeEventListener(PORTFOLIO_NAVIGATION_EVENT, onNavigation)
     }
-  }, [requestPlayback])
+  }, [requestPlayback, skipIntro])
 
   const replayGreeting = () => {
     const video = videoRef.current
     if (!video) return
+    playbackEnabled.current = true
     video.currentTime = 0
     video.play().catch(() => undefined)
   }
@@ -102,7 +109,7 @@ export function Hero() {
       </motion.div>
     </div>
     <button type="button" className="hero-video" aria-label="重新播放张雅书人物打招呼动画" onClick={replayGreeting}>
-      <video ref={videoRef} autoPlay muted loop playsInline preload="auto" poster="./assets/hero/zhang-yashu-hero-poster.webp" disablePictureInPicture>
+      <video ref={videoRef} autoPlay muted loop playsInline preload="metadata" poster="./assets/hero/zhang-yashu-hero-poster.webp" disablePictureInPicture>
         <source src="./assets/hero/zhang-yashu-hero.mp4" type="video/mp4" />
       </video>
     </button>

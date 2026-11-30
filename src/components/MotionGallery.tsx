@@ -77,9 +77,10 @@ export function MotionGallery() {
     const wideSeat = item.id === 'purple-yellow'
     const content = <>
       <div className={`motion-media${item.video ? '' : ' is-poster-only'}${failed.has(index) ? ' has-video-error' : ''}${wideSeat ? ' is-wide-seat' : ''}`} onDoubleClick={() => item.video && !failed.has(index) && setSelected(index)}>
-        {wideSeat && <img className="motion-media-backdrop" src={item.poster} alt="" aria-hidden="true" />}
+        {wideSeat && <img className="motion-media-backdrop" src={item.poster} alt="" aria-hidden="true" loading="lazy" decoding="async" fetchPriority="low" />}
         <div className="motion-video-frame">
-          {item.video ? <video ref={node => { refs.current[index] = node }} src={item.video} poster={item.poster} muted loop playsInline preload="none" aria-label={item.alt} onClick={() => toggle(index)} onCanPlay={() => clearFailed(index)} onError={() => markFailed(index)} onPlay={() => setPlaying(index)} onPause={() => setPlaying(current => current === index ? null : current)} /> : <img className="motion-poster" src={item.poster} alt={item.alt} loading="lazy" />}
+          <img className="motion-poster" src={item.poster} alt={item.alt} loading="lazy" decoding="async" fetchPriority="low" />
+          {item.video && <video ref={node => { refs.current[index] = node }} src={item.video} muted loop playsInline preload="none" aria-label={item.alt} onClick={() => toggle(index)} onLoadedData={event => { event.currentTarget.dataset.ready = 'true' }} onCanPlay={event => { event.currentTarget.dataset.ready = 'true'; clearFailed(index) }} onError={event => { delete event.currentTarget.dataset.ready; markFailed(index) }} onPlay={() => setPlaying(index)} onPause={() => setPlaying(current => current === index ? null : current)} />}
           {failed.has(index) && <img className="motion-error-poster" src={item.poster} alt={item.alt} />}
         </div>
         {item.video && !failed.has(index) && <button type="button" className="play-button" aria-label={playing === index ? `暂停 ${item.title}` : `播放 ${item.title}`} onClick={() => toggle(index)}>{playing === index ? <Pause /> : <Play />}</button>}

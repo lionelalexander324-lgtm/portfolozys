@@ -216,10 +216,12 @@ html.menu-open body { overflow: hidden; }
 .seat-frame-grid .motion-card:nth-child(5) { grid-column:4 / span 2; }
 .motion-media { display:grid; place-items:center; aspect-ratio:1; border:0; background:#111; }
 .motion-video-frame { position:relative; z-index:1; width:100%; aspect-ratio:1; }
-.motion-video-frame video,.motion-video-frame .motion-poster { display:block; width:100%; height:100%; aspect-ratio:auto; object-fit:contain; }
+.motion-video-frame .motion-poster { display:block; width:100%; height:100%; aspect-ratio:auto; object-fit:contain; }
+.motion-video-frame video { position:absolute; z-index:1; inset:0; display:block; width:100%; height:100%; aspect-ratio:auto; object-fit:contain; opacity:0; transition:opacity .2s ease; }
+.motion-video-frame video[data-ready="true"] { opacity:1; }
 .motion-media-backdrop { position:absolute; z-index:0; inset:-12%; width:124%; height:124%; max-width:none; object-fit:cover; filter:blur(26px) saturate(1.1); opacity:.62; transform:scale(1.08); }
 .motion-media.is-wide-seat .motion-video-frame { width:100%; aspect-ratio:750 / 366; overflow:hidden; box-shadow:0 0 30px rgba(0,0,0,.24); }
-.motion-media.is-wide-seat .motion-video-frame video { position:absolute; left:0; top:50%; width:100%; height:auto; aspect-ratio:auto; object-fit:contain; transform:translateY(-50%); }
+.motion-media.is-wide-seat .motion-video-frame video,.motion-media.is-wide-seat .motion-video-frame .motion-poster { position:absolute; left:0; top:50%; width:100%; height:auto; aspect-ratio:auto; object-fit:contain; transform:translateY(-50%); }
 .motion-media .play-button,.motion-media .view-video,.motion-media .poster-note,.motion-media .video-error { z-index:2; }
 .motion-meta { color:#111; }
 .motion-meta small,.motion-meta p { color:#686864; }
